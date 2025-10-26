@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <title>Importador de NFe - Multi-Formato</title>
+    
+    <!-- Bulma CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@0.9.4/css/bulma.min.css">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- SheetJS para Excel -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    
+    <!-- Mammoth para DOC/DOCX -->
+    <script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
+    
+    <!-- PapaParse para CSV -->
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+    
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="main-container">
+        <div class="container">
+            <!-- Header -->
+            <div class="has-text-centered mb-6">
+                <h1 class="title is-1 has-text-white">
+                    <i class="fas fa-file-import"></i> Importador NFe Multi-Formato
+                </h1>
+                <p class="subtitle is-4 has-text-white">
+                    Importe arquivos XML, Excel, CSV, TXT, DOC, PNG e JPEG
+                </p>
+            </div>
+            
+            <!-- Upload Card -->
+            <div class="card" id="uploadCard">
+                <div class="card-content">
+                    <div class="upload-area" id="uploadArea">
+                        <input 
+                            type="file" 
+                            id="fileInput" 
+                            accept=".xml,.xlsx,.xls,.csv,.txt,.doc,.docx,.png,.jpg,.jpeg" 
+                            style="display: none;"
+                        >
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <h2 class="title is-4">Arraste e solte seu arquivo aqui</h2>
+                        <p class="subtitle is-6">ou clique para selecionar</p>
+                        
+                        <div class="file-format-badges">
+                            <span class="format-badge"><i class="fas fa-file-code"></i> XML</span>
+                            <span class="format-badge"><i class="fas fa-file-excel"></i> Excel</span>
+                            <span class="format-badge"><i class="fas fa-file-csv"></i> CSV</span>
+                            <span class="format-badge"><i class="fas fa-file-alt"></i> TXT</span>
+                            <span class="format-badge"><i class="fas fa-file-word"></i> DOC</span>
+                            <span class="format-badge"><i class="fas fa-file-image"></i> PNG</span>
+                            <span class="format-badge"><i class="fas fa-file-image"></i> JPEG</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- NFe Info Section -->
+            <div id="nfeInfoSection" style="display: none;">
+                <!-- Cabeçalho de Impressão (visível apenas ao imprimir) -->
+                <div class="print-header">
+                    <h1>📄 RELATÓRIO DE IMPORTAÇÃO - NFe</h1>
+                    <p id="printDate"></p>
+                </div>
+                
+                <!-- File Info Card -->
+                <div class="nfe-info-card">
+                    <h2 class="title is-4 has-text-white mb-4">
+                        <i class="fas fa-info-circle"></i> Informações do Arquivo
+                    </h2>
+                    <div id="fileInfoContent"></div>
+                </div>
+                
+                <!-- Progress Indicator -->
+                <div class="progress-indicator">
+                    <div class="is-flex is-justify-content-space-between mb-2">
+                        <span class="has-text-weight-bold">Progresso de Preenchimento</span>
+                        <span id="progressText" class="has-text-weight-bold">0 de 0 produtos</span>
+                    </div>
+                    <div class="progress-bar-custom">
+                        <div class="progress-bar-fill" id="progressBar" style="width: 0%;">0%</div>
+                    </div>
+                </div>
+                
+                <!-- Products Table -->
+                <div class="products-table-container">
+                    <!-- Indicador de scroll para mobile -->
+                    <div class="scroll-hint" id="scrollHint">
+                        <i class="fas fa-hand-pointer"></i>
+                        <span>Deslize para ver mais colunas →</span>
+                    </div>
+                    <div style="max-height: 600px; overflow-y: auto;">
+                        <table class="products-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 40px;">Item</th>
+                                    <th style="width: 100px;">Código</th>
+                                    <th>Produto</th>
+                                    <th style="width: 80px;">Qtd.</th>
+                                    <th style="width: 110px;">Custo Unit.</th>
+                                    <th style="width: 75px;">ICMS %</th>
+                                    <th style="width: 75px;">IPI %</th>
+                                    <th style="width: 75px;">PIS %</th>
+                                    <th style="width: 75px;">COFINS %</th>
+                                    <th style="width: 110px;">Custo Real</th>
+                                    <th class="price-header" style="width: 160px;">💰 <strong>PREÇO DE VENDA</strong></th>
+                                    <th style="width: 90px;">Markup</th>
+                                    <th style="width: 90px;">Margem</th>
+                                    <th style="width: 110px;">Lucro</th>
+                                </tr>
+                            </thead>
+                            <tbody id="productsTableBody">
+                                <!-- Products will be rendered here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <!-- Summary -->
+                <div class="summary-card">
+                    <h3 class="title is-5 mb-4">Resumo Geral</h3>
+                    <div class="summary-grid">
+                        <div class="summary-item">
+                            <div class="summary-label">Total de Produtos</div>
+                            <div class="summary-value" id="summaryTotalProducts">0</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="summary-label">Custo Total</div>
+                            <div class="summary-value" id="summaryTotalCost">R$ 0,00</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="summary-label">Receita Total</div>
+                            <div class="summary-value" id="summaryTotalRevenue">R$ 0,00</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="summary-label">Lucro Total</div>
+                            <div class="summary-value" id="summaryTotalProfit">R$ 0,00</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="summary-label">Margem Média</div>
+                            <div class="summary-value" id="summaryAvgMargin">0%</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="summary-label">Markup Médio</div>
+                            <div class="summary-value" id="summaryAvgMarkup">0%</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Action Buttons -->
+                <div class="action-buttons">
+                    <button class="button is-primary is-medium btn-icon" onclick="applyMarkupToAll()">
+                        <i class="fas fa-percentage"></i>
+                        <span>Aplicar Markup</span>
+                    </button>
+                    <button class="button is-info is-medium btn-icon" onclick="calculatePriceWithTax()">
+                        <i class="fas fa-calculator"></i>
+                        <span>Calcular c/ Impostos</span>
+                    </button>
+                    <button class="button is-success is-medium btn-icon" onclick="saveProducts()">
+                        <i class="fas fa-save"></i>
+                        <span>Salvar JSON</span>
+                    </button>
+                    <button class="button is-info is-medium btn-icon" onclick="exportToExcel()">
+                        <i class="fas fa-file-excel"></i>
+                        <span>Exportar Excel</span>
+                    </button>
+                    <button class="button is-link is-medium btn-icon" onclick="exportToCSV()">
+                        <i class="fas fa-file-csv"></i>
+                        <span>Exportar CSV</span>
+                    </button>
+                    <button class="button is-dark is-medium btn-icon" onclick="printReport()">
+                        <i class="fas fa-print"></i>
+                        <span>Imprimir A4</span>
+                    </button>
+                    <button class="button is-warning is-medium btn-icon" onclick="resetImport()">
+                        <i class="fas fa-redo"></i>
+                        <span>Nova Importação</span>
+                    </button>
+                </div>
+                
+                <!-- Rodapé de Impressão (visível apenas ao imprimir) -->
+                <div class="print-footer">
+                    <p>Documento gerado automaticamente pelo Sistema Importador NFe Multi-Formato</p>
+                    <p id="printFooterInfo"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Notification Container -->
+    <div id="notificationContainer"></div>
+    
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay" style="display: none;">
+        <div class="loading-content">
+            <div class="spinner"></div>
+            <p class="title is-5">Processando arquivo...</p>
+        </div>
+    </div>
+
+    <script src="./script.js"></script>
+</body>
+</html>
